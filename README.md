@@ -12,6 +12,12 @@ yubi-challenge-illiquid-valuation/
 ├── SUBMISSION.md          # Concise (<800-word) engineering report
 ├── Dockerfile             # Reproducible Python 3.12 production container
 ├── Makefile               # One-command install, test, benchmark, and run targets
+├── vercel.json            # Vercel Python serverless + static CDN routing config
+├── requirements.txt       # Pinned Vercel Python runtime dependencies
+├── api/
+│   └── index.py           # Vercel Python serverless endpoints (/api/value, /api/benchmark, /api/health)
+├── public/
+│   └── index.html         # Interactive Valuation & Conformal Calibration Web Dashboard
 ├── pyproject.toml         # Project metadata and pinned runtime dependencies
 ├── requirements.lock      # Exact locked package versions
 ├── src/yubi_valuation/

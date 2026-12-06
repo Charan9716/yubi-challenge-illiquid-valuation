@@ -21,7 +21,7 @@ Non-actively traded fixed-income instruments (corporate bonds, NBFC paper, infra
 **Design Trade-Off & Rationale:** We pair a parametric Bayesian Ridge prior with a non-parametric comparable kernel and Mondrian split conformal calibration instead of black-box deep ensembles. This delivers closed-form epistemic variance, strict finite-sample coverage guarantees, sub-2 ms p50 inference, and full auditability for fixed-income risk committees.
 
 ## 3. User Interface Design
-The system exposes a deterministic CLI (`yubi-val` / `python -m yubi_valuation.cli`) supporting `run`, `benchmark` (with stress-shock multiplier `--shock`), and `score-csv` for external CSV portfolios, outputting structured terminal reports and optional machine-readable JSON (`--output-json`).
+The system exposes both a deterministic CLI (`yubi-val`: `run`, `benchmark`, `score-csv`) and an interactive Vercel-hosted Web Dashboard (`public/index.html` + `api/index.py` Python serverless API) featuring a real-time bond term-sheet pricer, staleness slider, SVG conformal fan charts, uncertainty decomposition bars, NSS yield-curve plot, and an out-of-sample stress-shock benchmark runner.
 
 ## 4. System Architecture & Technical Approach
 - **Curve Layer (`yield_curve.py`):** Constrained Nelson-Siegel-Svensson (`scipy.optimize.least_squares` TRF) enforcing positive zero/forward rates and monotonic discount factors.

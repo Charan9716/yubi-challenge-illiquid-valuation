@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yubi Challenge | Illiquid Asset Valuation & Conformal Uncertainty Engine</title>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --panel: #121a2b;
+      --panel-2: #172236;
+      --border: #25344f;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #13213c 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px 20px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px;
+    }
+    .title h1 { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-size: 0.75rem; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    }
+    .pill strong { color: var(--accent); }
+    .grid-main { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .grid-main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 0.95rem; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--accent);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 0.75rem; color: var(--muted); display: flex; justify-content: space-between; }
+    label span.val { color: var(--text); font-weight: 600; }
+    input, select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 0.86rem; width: 100%;
+    }
+    input[type="range"] { padding: 0; accent-color: var(--accent); }
+    .toggle-row {
+      display: flex; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text);
+      padding-top: 4px;
+    }
+    .toggle-row input { width: auto; }
+    button {
+      background: linear-gradient(135deg, #0284c7, #4f46e5); color: #fff; border: none;
+      border-radius: 9px; padding: 9px 14px; font-weight: 600; font-size: 0.86rem;
+      cursor: pointer; transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+    }
+    .kpi .k-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .k-val { font-size: 1.28rem; font-weight: 700; margin-top: 3px; }
+    .kpi .k-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 6px; text-transform: uppercase;
+    }
+    .badge-LIQUID { background: rgba(52, 211, 153, 0.16); color: var(--good); }
+    .badge-SEMI_LIQUID { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+    .badge-ILLIQUID { background: rgba(251, 113, 133, 0.16); color: var(--bad); }
+    .charts-row { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+    .subcard {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .subcard h3 { margin: 0 0 10px; font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .bar-row { margin-bottom: 8px; }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 3px; }
+    .bar-track { height: 8px; background: #0d1524; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.74rem; text-transform: uppercase; }
+    .bench-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .bench-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .bench-controls select { width: auto; }
+    .status-line { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1>Illiquid Fixed-Income Valuation &amp; Conformal Uncertainty Engine</h1>
+        <p>Problem 2 · Huber-IRLS Bayesian Ridge + Comparable Kernel + Mondrian Conformal Calibration</p>
+      </div>
+      <div class="pill-row">
+        <span class="pill">Candidate: <strong>Gedela Sri Charan</strong></span>
+        <span class="pill">Roll: <strong>23BCE9561</strong></span>
+        <span class="pill">Calibration: <strong>Distribution-Free Split Conformal</strong></span>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- Left: Interactive Term Sheet & Staleness Controls -->
+      <section class="card">
+        <h2>Instrument Term Sheet &amp; Liquidity</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label>Credit Rating</label>
+            <select id="rating">
+              <option>AAA</option><option>AA+</option><option>AA</option><option>AA-</option>
+              <option>A+</option><option>A</option><option>A-</option>
+              <option>BBB+</option><option selected>BBB</option><option>BBB-</option>
+              <option>BB+</option><option>BB</option><option>BB-</option>
+              <option>B+</option><option>B</option><option>CCC</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Sector</label>
+            <select id="sector">
+              <option selected>NBFC</option><option>Infrastructure</option><option>Financials</option>
+              <option>Energy</option><option>Industrials</option><option>Healthcare</option>
+              <option>Technology</option><option>Utilities</option><option>Unseen_Aerospace</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Seniority</label>
+            <select id="seniority">
+              <option value="SENIOR_SECURED">Senior Secured</option>
+              <option value="SENIOR_UNSECURED" selected>Senior Unsecured</option>
+              <option value="TIER2">Tier 2</option>
+              <option value="SUBORDINATED">Subordinated</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Day Count</label>
+            <select id="day_count">
+              <option selected>ACT/365</option><option>ACT/360</option>
+              <option>ACT/ACT</option><option>30/360</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tenor (Years) <span class="val" id="tenor_val">5.0Y</span></label>
+            <input id="tenor_years" type="range" min="0.5" max="20" step="0.5" value="5.0" />
+          </div>
+          <div class="field">
+            <label>Coupon (%) <span class="val" id="coupon_val">8.25%</span></label>
+            <input id="coupon_pct" type="range" min="0" max="15" step="0.25" value="8.25" />
+          </div>
+          <div class="field">
+            <label>Frequency</label>
+            <select id="frequency">
+              <option value="2" selected>Semi-Annual</option>
+              <option value="1">Annual</option>
+              <option value="4">Quarterly</option>
+              <option value="0">Zero Coupon</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Issue Size (MM)</label>
+            <input id="issue_size_mm" type="number" min="10" max="3000" value="120" />
+          </div>
+          <div class="field full">
+            <label>Days Since Last Trade (Staleness) <span class="val" id="stale_val">45 days</span></label>
+            <input id="days_stale" type="range" min="0" max="365" step="1" value="45" />
+          </div>
+          <div class="field">
+            <label>Last Spread Print (bps, optional)</label>
+            <input id="last_spread" type="number" placeholder="Cross-section only" />
+          </div>
+          <div class="field">
+            <label>Regime Shock</label>
+            <select id="shock_val">
+              <option value="1.0" selected>1.0x Normal</option>
+              <option value="2.0">2.0x Credit Shock</option>
+              <option value="2.5">2.5x Stress Crisis</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label class="toggle-row">
+              <input id="is_callable" type="checkbox" />
+              Callable Bond (Yield-to-Worst Cap @ 101.5)
+            </label>
+          </div>
+          <div class="field full" style="margin-top: 6px;">
+            <button id="btn_value">Compute Point Estimate &amp; Calibrated Intervals</button>
+          </div>
+        </div>
+        <div class="status-line" id="val_status">Ready.</div>
+      </section>
+
+      <!-- Right: Live Valuation Results & Charts -->
+      <section class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0;">Valuation &amp; Conformal Bounds</h2>
+          <div id="tier_badge_wrap"></div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="k-label">Dirty / Clean Price</div>
+            <div class="k-val" id="kpi_price">--</div>
+            <div class="k-sub" id="kpi_accrued">Accrued: --</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Credit Spread</div>
+            <div class="k-val" id="kpi_spread">--</div>
+            <div class="k-sub" id="kpi_ytm">YTM: -- | RF: --</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Risk Sensitivities</div>
+            <div class="k-val" id="kpi_dur">--</div>
+            <div class="k-sub" id="kpi_dv01">DV01: -- | Conv: --</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Comparable Evidence</div>
+            <div class="k-val" id="kpi_neff">--</div>
+            <div class="k-sub" id="kpi_std">Spread Std: --</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="subcard">
+            <h3>Nested Conformal Price Bands (50% / 80% / 90% / 95%)</h3>
+            <div id="fan_svg"></div>
+            <table id="ci_table" style="margin-top:8px;">
+              <thead>
+                <tr><th>Level</th><th>Spread CI (bps)</th><th>Price CI</th><th>Price Width</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="subcard">
+            <h3>Uncertainty Decomposition (bps)</h3>
+            <div id="decomp_bars"></div>
+            <h3 style="margin-top:16px;">Fitted Sovereign NSS Zero Curve</h3>
+            <div id="curve_svg"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom: Out-of-Sample Calibration & Stress Benchmark -->
+    <section class="card" style="margin-top:20px;">
+      <div class="bench-header">
+        <div>
+          <h2 style="margin:0;">Out-of-Sample Calibration &amp; Stress Benchmark</h2>
+          <span style="font-size:0.8rem; color:var(--muted);">Evaluated on disjoint simulated corporate bonds with 3% fat-finger outlier prints &amp; stale quotes</span>
+        </div>
+        <div class="bench-controls">
+          <select id="bench_n">
+            <option value="400">400 Bonds</option>
+            <option value="600" selected>600 Bonds</option>
+            <option value="1000">1,000 Bonds</option>
+          </select>
+          <select id="bench_shock">
+            <option value="1.0" selected>1.0x Baseline</option>
+            <option value="2.0">2.0x Spread Shock</option>
+            <option value="2.5">2.5x Crisis Shock</option>
+          </select>
+          <button id="btn_bench">Run Out-of-Sample Benchmark</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="bench_kpis">
+        <div class="kpi"><div class="k-label">Throughput &amp; Latency</div><div class="k-val" id="b_thru">--</div><div class="k-sub" id="b_lat">--</div></div>
+        <div class="kpi"><div class="k-label">Point Accuracy</div><div class="k-val" id="b_mae">--</div><div class="k-sub" id="b_rmse">--</div></div>
+        <div class="kpi"><div class="k-label">Proper Scoring</div><div class="k-val" id="b_crps">--</div><div class="k-sub" id="b_ece">--</div></div>
+        <div class="kpi"><div class="k-label">Illiquid 90% Coverage</div><div class="k-val" id="b_illiq">--</div><div class="k-sub" id="b_tiers">--</div></div>
+      </div>
+
+      <div class="charts-row" style="margin-bottom:0;">
+        <div class="subcard">
+          <h3>Empirical vs. Nominal Coverage Calibration</h3>
+          <div id="cov_bars"></div>
+        </div>
+        <div class="subcard">
+          <h3>Out-of-Sample Predictions (Sample)</h3>
+          <table id="sample_table">
+            <thead><tr><th>Bond</th><th>Tier</th><th>Spread (True)</th><th>Price (True)</th><th>90% Price CI</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function renderFanSVG(res) {
+      const levels = ["95", "90", "80", "50"];
+      const colors = { "95": "#1d4ed8", "90": "#0284c7", "80": "#0ea5e9", "50": "#38bdf8" };
+      const iv95 = res.intervals["95"];
+      const minP = iv95.price_lower * 0.992;
+      const maxP = iv95.price_upper * 1.008;
+      const span = Math.max(maxP - minP, 0.5);
+      const W = 440, H = 128, pad = 24;
+      const xPos = (p) => pad + ((p - minP) / span) * (W - 2 * pad);
+
+      let rects = "";
+      levels.forEach((lvl, idx) => {
+        const iv = res.intervals[lvl];
+        const x1 = xPos(iv.price_lower), x2 = xPos(iv.price_upper);
+        const y = 18 + idx * 21;
+        rects += `<rect x="${x1.toFixed(1)}" y="${y}" width="${Math.max(x2 - x1, 2).toFixed(1)}" height="14" rx="4" fill="${colors[lvl]}" fill-opacity="0.72" />`;
+        rects += `<text x="4" y="${y + 11}" fill="#8fa3bf" font-size="10">${lvl}%</text>`;
+      });
+      const px = xPos(res.dirty_price);
+      return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">
+        ${rects}
+        <line x1="${px.toFixed(1)}" y1="10" x2="${px.toFixed(1)}" y2="108" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3,2"/>
+        <text x="${px.toFixed(1)}" y="122" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">Point ${res.dirty_price.toFixed(2)}</text>
+        <text x="${pad}" y="122" fill="#8fa3bf" font-size="10">${iv95.price_lower.toFixed(2)}</text>
+        <text x="${W - pad}" y="122" text-anchor="end" fill="#8fa3bf" font-size="10">${iv95.price_upper.toFixed(2)}</text>
+      </svg>`;
+    }
+
+    function renderCurveSVG(curveObj) {
+      const entries = Object.entries(curveObj).map(([k, v]) => [parseFloat(k), v]).sort((a, b) => a[0] - b[0]);
+      const W = 320, H = 115, pad = 24;
+      const minY = Math.min(...entries.map(e => e[1])) - 0.15;
+      const maxY = Math.max(...entries.map(e => e[1])) + 0.15;
+      const x = (t) => pad + (t / 30.0) * (W - 2 * pad);
+      const y = (r) => H - pad - ((r - minY) / Math.max(maxY - minY, 0.2)) * (H - 2 * pad);
+      const pts = entries.map(([t, r]) => `${x(t).toFixed(1)},${y(r).toFixed(1)}`).join(" ");
+      const dots = entries.map(([t, r]) => `<circle cx="${x(t).toFixed(1)}" cy="${y(r).toFixed(1)}" r="2.6" fill="#38bdf8"/>`).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">
+        <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}" />
+        ${dots}
+        <text x="${pad}" y="${H - 6}" fill="#8fa3bf" font-size="10">0.25Y (${entries[0][1].toFixed(2)}%)</text>
+        <text x="${W - pad}" y="${H - 6}" text-anchor="end" fill="#8fa3bf" font-size="10">30Y (${entries[entries.length - 1][1].toFixed(2)}%)</text>
+      </svg>`;
+    }
+
+    async function runValuation() {
+      $("val_status").textContent = "Computing inference & conformal intervals...";
+      const payload = {
+        rating: $("rating").value,
+        sector: $("sector").value,
+        seniority: $("seniority").value,
+        day_count: $("day_count").value,
+        tenor_years: parseFloat($("tenor_years").value),
+        coupon_pct: parseFloat($("coupon_pct").value),
+        frequency: parseInt($("frequency").value, 10),
+        issue_size_mm: parseFloat($("issue_size_mm").value),
+        days_since_last_trade: parseFloat($("days_stale").value),
+        last_observed_spread_bps: $("last_spread").value || null,
+        shock: parseFloat($("shock_val").value),
+        is_callable: $("is_callable").checked,
+      };
+      const t0 = performance.now();
+      const resp = await fetch("/api/value", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await resp.json();
+      if (!resp.ok) {
+        $("val_status").textContent = "Error: " + (res.error || resp.status);
+        return;
+      }
+      const dt = (performance.now() - t0).toFixed(1);
+      $("val_status").textContent = `Updated in ${dt} ms (Val Date: ${res.valuation_date})`;
+      $("tier_badge_wrap").innerHTML = `<span class="badge badge-${res.liquidity_tier}">${res.liquidity_tier} · ${res.days_since_last_trade}d stale</span>`;
+
+      $("kpi_price").textContent = `${res.dirty_price.toFixed(3)} / ${res.clean_price.toFixed(3)}`;
+      $("kpi_accrued").textContent = `Accrued Interest: ${res.accrued_interest.toFixed(4)}`;
+      $("kpi_spread").textContent = `${res.point_spread_bps.toFixed(1)} bps`;
+      $("kpi_ytm").textContent = `YTM: ${res.point_yield_pct.toFixed(2)}% | RF: ${res.risk_free_yield_pct.toFixed(2)}%`;
+      $("kpi_dur").textContent = `${res.modified_duration.toFixed(2)} ModDur`;
+      $("kpi_dv01").textContent = `DV01: ${res.dv01.toFixed(4)} | Conv: ${res.convexity.toFixed(1)}`;
+      $("kpi_neff").textContent = `N_eff = ${res.effective_sample_size.toFixed(1)}`;
+      $("kpi_std").textContent = `Total Spread Std: ±${res.uncertainty_bps.total_std.toFixed(1)} bps`;
+
+      $("fan_svg").innerHTML = renderFanSVG(res);
+      $("curve_svg").innerHTML = renderCurveSVG(res.sovereign_curve_pct);
+
+      const tbody = $("ci_table").querySelector("tbody");
+      tbody.innerHTML = ["50", "80", "90", "95"].map((lvl) => {
+        const iv = res.intervals[lvl];
+        const w = (iv.price_upper - iv.price_lower).toFixed(3);
+        return `<tr><td><strong>${lvl}%</strong></td><td>[${iv.spread_lower_bps.toFixed(1)}, ${iv.spread_upper_bps.toFixed(1)}]</td><td>[${iv.price_lower.toFixed(3)}, ${iv.price_upper.toFixed(3)}]</td><td>${w}</td></tr>`;
+      }).join("");
+
+      const u = res.uncertainty_bps;
+      const maxU = Math.max(u.total_std, u.epistemic_std, u.aleatoric_std, u.staleness_std, 1);
+      const bars = [
+        ["Epistemic (Model / Leverage)", u.epistemic_std, "#818cf8"],
+        ["Aleatoric (Comparable Dispersion)", u.aleatoric_std, "#38bdf8"],
+        ["Staleness Drift (√Δt)", u.staleness_std, "#fbbf24"],
+        ["Total Raw Std", u.total_std, "#34d399"],
+      ];
+      $("decomp_bars").innerHTML = bars.map(([name, val, col]) => `
+        <div class="bar-row">
+          <div class="bar-meta"><span>${name}</span><strong>${val.toFixed(2)} bps</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (val / maxU) * 100).toFixed(1)}%; background:${col};"></div></div>
+        </div>`).join("");
+    }
+
+    async function runBenchmark() {
+      $("btn_bench").disabled = true;
+      $("btn_bench").textContent = "Running Benchmark...";
+      const n = $("bench_n").value;
+      const shock = $("bench_shock").value;
+      try {
+        const resp = await fetch(`/api/benchmark?n_bonds=${n}&shock=${shock}&seed=42`);
+        const d = await resp.json();
+        const c = d.calibration;
+        $("b_thru").textContent = `${d.throughput_bonds_per_sec.toFixed(0)} bonds/s`;
+        $("b_lat").textContent = `p50=${d.latency_p50_ms.toFixed(2)}ms | p95=${d.latency_p95_ms.toFixed(2)}ms | fit=${d.fit_time_ms.toFixed(1)}ms`;
+        $("b_mae").textContent = `${c.spread_mae_bps.toFixed(1)} bps / ${c.price_mae.toFixed(3)} px`;
+        $("b_rmse").textContent = `RMSE: ${c.spread_rmse_bps.toFixed(1)} bps | ${c.price_rmse.toFixed(3)} px`;
+        $("b_crps").textContent = `CRPS ${c.crps_log_spread.toFixed(4)}`;
+        $("b_ece").textContent = `ECE: ${c.miscalibration_ece.toFixed(4)} | Winkler@90: ${c.winkler_score_90.toFixed(2)}`;
+        const ilCov = (c.coverage_by_tier_90.ILLIQUID || 0) * 100;
+        $("b_illiq").textContent = `${ilCov.toFixed(1)}%`;
+        $("b_tiers").textContent = `Liquid: ${((c.coverage_by_tier_90.LIQUID || 0) * 100).toFixed(1)}% | Semi: ${((c.coverage_by_tier_90.SEMI_LIQUID || 0) * 100).toFixed(1)}%`;
+
+        $("cov_bars").innerHTML = Object.entries(c.coverage_by_level).map(([lvl, emp]) => {
+          const nom = parseFloat(lvl) * 100;
+          const empPct = emp * 100;
+          const ok = empPct >= nom - 4;
+          return `<div class="bar-row">
+            <div class="bar-meta"><span>${nom.toFixed(0)}% Nominal Conformal Band</span><strong>${empPct.toFixed(2)}% Empirical</strong></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${empPct.toFixed(1)}%; background:${ok ? '#34d399' : '#fbbf24'};"></div></div>
+          </div>`;
+        }).join("");
+
+        $("sample_table").querySelector("tbody").innerHTML = d.sample_valuations.map((s) => `
+          <tr>
+            <td>${s.bond_id}</td>
+            <td><span class="badge badge-${s.tier}">${s.tier}</span></td>
+            <td>${s.point_spread_bps} (${s.true_spread_bps})</td>
+            <td>${s.dirty_price.toFixed(2)} (${s.true_price.toFixed(2)})</td>
+            <td>[${s.ci90_price[0].toFixed(2)}, ${s.ci90_price[1].toFixed(2)}]</td>
+          </tr>`).join("");
+      } finally {
+        $("btn_bench").disabled = false;
+        $("btn_bench").textContent = "Run Out-of-Sample Benchmark";
+      }
+    }
+
+    let timer;
+    const scheduleVal = () => { clearTimeout(timer); timer = setTimeout(runValuation, 120); };
+    $("tenor_years").addEventListener("input", (e) => { $("tenor_val").textContent = `${parseFloat(e.target.value).toFixed(1)}Y`; scheduleVal(); });
+    $("coupon_pct").addEventListener("input", (e) => { $("coupon_val").textContent = `${parseFloat(e.target.value).toFixed(2)}%`; scheduleVal(); });
+    $("days_stale").addEventListener("input", (e) => { $("stale_val").textContent = `${e.target.value} days`; scheduleVal(); });
+    ["rating", "sector", "seniority", "day_count", "frequency", "issue_size_mm", "last_spread", "shock_val", "is_callable"].forEach((id) => {
+      $(id).addEventListener("change", scheduleVal);
+    });
+    $("btn_value").addEventListener("click", runValuation);
+    $("btn_bench").addEventListener("click", runBenchmark);
+
+    runValuation();
+    runBenchmark();
+  </script>
+</body>
+</html>
