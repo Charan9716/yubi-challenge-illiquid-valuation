@@ -4,7 +4,7 @@
 **Candidate Name:** Gedela Sri Charan  
 **Institution & Roll Identifier:** Vellore Institute Of Technology | 23BCE9561  
 **GitHub Repository Link:** https://github.com/Charan9716/yubi-challenge-illiquid-valuation  
-**Target Commit Hash:** 664bc08470e80370d4b69345affde1b4d715c34b
+**Target Commit Hash:** bb8ec38f78afabe9a3c4bfa49776090ba89fc676
 
 ---
 
