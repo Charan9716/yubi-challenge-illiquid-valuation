@@ -15,9 +15,7 @@ yubi-challenge-illiquid-valuation/
 ├── vercel.json            # Vercel Python serverless + static CDN routing config
 ├── requirements.txt       # Pinned Vercel Python runtime dependencies
 ├── api/
-│   ├── health.py          # Vercel Serverless GET /api/health
-│   ├── value.py           # Vercel Serverless POST /api/value
-│   └── benchmark.py       # Vercel Serverless GET /api/benchmark
+│   └── index.py           # Vercel Python WSGI entrypoint (/api/health, /api/value, /api/benchmark)
 ├── public/
 │   └── index.html         # Interactive Valuation & Conformal Calibration Web Dashboard
 ├── pyproject.toml         # Project metadata and pinned runtime dependencies

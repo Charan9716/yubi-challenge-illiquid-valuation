@@ -21,6 +21,9 @@ dev = [
 [project.scripts]
 yubi-val = "yubi_valuation.cli:main"
 
+[tool.vercel]
+entrypoint = "api.index:app"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
