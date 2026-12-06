@@ -1,0 +1,3 @@
+# Exact pinned runtime lockfile matching Python 3.12 production container
+numpy==2.5.5
+scipy==1.18.1
