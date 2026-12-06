@@ -1,30 +1,22 @@
-"""Vercel Serverless Python API for Illiquid Asset Valuation & Conformal Calibration."""
+"""HTTP JSON handlers for Vercel Python serverless deployment and local testing."""
 
 from __future__ import annotations
 
-import json
-import sys
 from datetime import date, timedelta
-from http.server import BaseHTTPRequestHandler
-from pathlib import Path
 from typing import Any, Dict, Tuple
-from urllib.parse import parse_qs, urlparse
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+from .benchmark import run_benchmark
+from .pipeline import IlliquidValuationEngine
+from .simulator import simulate_fixed_income_market
+from .types import BondSpec, DayCountConvention, Seniority
 
-from yubi_valuation.benchmark import run_benchmark
-from yubi_valuation.pipeline import IlliquidValuationEngine
-from yubi_valuation.simulator import simulate_fixed_income_market
-from yubi_valuation.types import BondSpec, DayCountConvention, Seniority
-
-# Module-level warm cache for Fluid Compute / serverless reuse (read-only fitted engine)
 _WARM_CACHE: Dict[Tuple[int, float], Tuple[IlliquidValuationEngine, date, Dict[str, float]]] = {}
 
 
-def _get_engine(seed: int = 42, shock: float = 1.0) -> Tuple[IlliquidValuationEngine, date, Dict[str, float]]:
+def get_warm_engine(
+    seed: int = 42, shock: float = 1.0
+) -> Tuple[IlliquidValuationEngine, date, Dict[str, float]]:
+    """Return a cached fitted valuation engine for low-latency warm serverless invocations."""
     key = (seed, round(shock, 3))
     if key not in _WARM_CACHE:
         market = simulate_fixed_income_market(
@@ -39,13 +31,16 @@ def _get_engine(seed: int = 42, shock: float = 1.0) -> Tuple[IlliquidValuationEn
             cal_fraction=0.25,
             seed=seed,
         )
-        curve_pts = market.curve.curve_summary((0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0))
+        curve_pts = market.curve.curve_summary(
+            (0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0, 20.0, 30.0)
+        )
         _WARM_CACHE[key] = (engine, market.valuation_date, curve_pts)
     return _WARM_CACHE[key]
 
 
 def handle_health() -> Dict[str, Any]:
-    _, val_date, curve_pts = _get_engine()
+    """Return engine readiness status and fitted sovereign NSS zero curve."""
+    _, val_date, curve_pts = get_warm_engine()
     return {
         "status": "ok",
         "engine": "IlliquidValuationEngine",
@@ -55,22 +50,21 @@ def handle_health() -> Dict[str, Any]:
 
 
 def handle_benchmark(query: Dict[str, list[str]]) -> Dict[str, Any]:
-    n_bonds = int(query.get("n_bonds", ["600"])[0])
-    n_bonds = max(160, min(n_bonds, 1500))
+    """Run out-of-sample valuation & conformal calibration benchmark."""
+    n_bonds = max(160, min(int(query.get("n_bonds", ["600"])[0]), 1500))
     seed = int(query.get("seed", ["42"])[0])
-    shock = float(query.get("shock", ["1.0"])[0])
-    shock = max(0.5, min(shock, 4.0))
+    shock = max(0.5, min(float(query.get("shock", ["1.0"])[0]), 4.0))
     report = run_benchmark(n_bonds=n_bonds, seed=seed, spread_shock_mult=shock)
-    _, _, curve_pts = _get_engine(seed=seed, shock=1.0)
+    _, _, curve_pts = get_warm_engine(seed=seed, shock=1.0)
     payload = report.to_dict()
     payload["sovereign_curve_pct"] = curve_pts
     return payload
 
 
 def handle_value(body: Dict[str, Any]) -> Dict[str, Any]:
-    shock = float(body.get("shock", 1.0))
-    shock = max(0.5, min(shock, 4.0))
-    engine, val_date, curve_pts = _get_engine(seed=42, shock=shock)
+    """Price an arbitrary bond term-sheet with decomposed uncertainty & conformal bounds."""
+    shock = max(0.5, min(float(body.get("shock", 1.0)), 4.0))
+    engine, val_date, curve_pts = get_warm_engine(seed=42, shock=shock)
 
     tenor_years = max(0.25, min(float(body.get("tenor_years", 5.0)), 30.0))
     coupon_pct = max(0.0, min(float(body.get("coupon_pct", 7.75)), 25.0))
@@ -156,44 +150,3 @@ def handle_value(body: Dict[str, Any]) -> Dict[str, Any]:
         },
         "sovereign_curve_pct": curve_pts,
     }
-
-
-class handler(BaseHTTPRequestHandler):
-    """Vercel Python HTTP serverless handler."""
-
-    def _send_json(self, status: int, data: Dict[str, Any]) -> None:
-        payload = json.dumps(data).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(payload)
-
-    def do_GET(self) -> None:
-        parsed = urlparse(self.path)
-        path = parsed.path.rstrip("/")
-        query = parse_qs(parsed.query)
-        try:
-            if path in ("/api/health", "/api/index", "/api"):
-                self._send_json(200, handle_health())
-            elif path == "/api/benchmark":
-                self._send_json(200, handle_benchmark(query))
-            else:
-                self._send_json(404, {"error": f"Unknown endpoint: {path}"})
-        except Exception as exc:
-            self._send_json(400, {"error": str(exc)})
-
-    def do_POST(self) -> None:
-        parsed = urlparse(self.path)
-        path = parsed.path.rstrip("/")
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(length) if length > 0 else b"{}"
-            body = json.loads(raw.decode("utf-8"))
-            if path == "/api/value":
-                self._send_json(200, handle_value(body))
-            else:
-                self._send_json(404, {"error": f"Unknown endpoint: {path}"})
-        except Exception as exc:
-            self._send_json(400, {"error": str(exc)})

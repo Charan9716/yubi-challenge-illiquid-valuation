@@ -2,15 +2,9 @@
 
 from __future__ import annotations
 
-import sys
 import unittest
-from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-from api.index import handle_benchmark, handle_health, handle_value
+from yubi_valuation.web_api import handle_benchmark, handle_health, handle_value
 
 
 class TestVercelAPI(unittest.TestCase):
